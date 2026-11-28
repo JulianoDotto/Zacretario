@@ -30,6 +30,7 @@ Labels: **Bloqueado** (the agent stopped and says why in a comment) and **Na fil
 - **User story:** "As <person>, I want <thing>, so that <reason>."
 - **Context, acceptance criteria, development guide** (workflows and files to touch, steps, pitfalls, how to test in n8n-teste) and **out of scope**.
 - A checklist with the acceptance criteria: the agent ticks what it validated; the rest is ticked in the test.
+- **The design spec rides on the card**, not on a pull request of its own. The brainstorm writes `docs/superpowers/specs/<date>-<topic>-design.md` without committing it; `novo-card` posts it as a comment that starts with `Spec: <path>` and adds a checklist **Entrega** with one item. The agent commits the file in the card's pull request, so the design and the code reach `main` together.
 
 ## The pieces
 
@@ -43,7 +44,7 @@ Labels: **Bloqueado** (the agent stopped and says why in a comment) and **Na fil
 
 `.github/workflows/kanban-agente.yml` runs only on the `repository_dispatch` event `card-em-andamento`; nothing a stranger can do (an issue, a comment, a pull request from a fork) starts it. Its instructions are in [.github/kanban-agente/prompt.md](../.github/kanban-agente/prompt.md) and its MCP servers (Trello and n8n-teste) in [mcp.json](../.github/kanban-agente/mcp.json), which reads the tokens from the repository secrets.
 
-**What a run does.** It comments "Comecei" with the run link, reuses the card's branch `card/<number>-<slug>` or creates it from `main`, follows the card's development guide in n8n-teste, runs `node --test workflows/code/tests/`, opens or updates a pull request, ticks only the criteria it could check, comments the pull request link and a test script, and moves the card to **Para teste**. If anything fails, or the card asks for something the rules forbid, it comments why, adds **Bloqueado** and leaves the card in **Em andamento**. A green run on GitHub only means the agent finished; the board says whether the card is done.
+**What a run does.** It comments "Comecei" with the run link, reuses the card's branch `card/<number>-<slug>` or creates it from `main`, commits the spec from the `Spec:` comment (only to a path matching `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`), follows the card's development guide in n8n-teste, runs `node --test workflows/code/tests/`, opens or updates a pull request, ticks only the criteria it could check, comments the pull request link and a test script, and moves the card to **Para teste**. If anything fails, or the card asks for something the rules forbid, it comments why, adds **Bloqueado** and leaves the card in **Em andamento**. A green run on GitHub only means the agent finished; the board says whether the card is done.
 
 **Layers of defence**, because the card text becomes instructions:
 
