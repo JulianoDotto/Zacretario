@@ -11,6 +11,7 @@ const board = (cards) => ({
     { id: 'list-backlog', name: 'Backlog' },
     { id: 'list-em-andamento', name: 'Em andamento' },
     { id: 'list-para-teste', name: 'Para teste' },
+    { id: 'list-pronto-merge', name: 'Pronto para o merge' },
     { id: 'list-pronto', name: 'Pronto' },
   ],
   cards,
@@ -99,4 +100,20 @@ test('registrar: guarda só as últimas 50 ações', () => {
   assert.equal(data.seenActionIds.length, 50);
   assert.equal(data.seenActionIds[0], 'action-1');
   assert.equal(data.seenActionIds[49], 'action-9');
+});
+
+test('montar: card disparado em Pronto para o merge continua com a vaga', () => {
+  const out = montar(
+    fixture('trello-update-card.json'),
+    [{ id: 'card-3', idList: 'list-pronto-merge', pos: 1, labels: [] }],
+    { dispatched: ['card-3'] },
+  );
+  assert.deepEqual(out.dispatched, ['card-3']);
+});
+
+test('registrar: repassa o disparo do testador sem pôr o card na vaga', () => {
+  const data = {};
+  const out = registrar({ dispatch: null, queue: null, unqueue: null, test: 'card-1', reason: 'x' }, input({ dispatched: [] }), data);
+  assert.equal(out.test, 'card-1');
+  assert.deepEqual(data.dispatched, []);
 });

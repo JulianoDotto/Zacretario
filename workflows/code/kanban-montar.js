@@ -1,6 +1,6 @@
 // Builds the input of "Decidir" from the Trello webhook and the board state.
 // Reads the static data (seenActionIds, dispatched) without writing it; "Registrar" writes.
-const SLOT_LISTS = ['Em andamento', 'Para teste'];
+const SLOT_LISTS = ['Em andamento', 'Para teste', 'Pronto para o merge'];
 
 const action = $('Trello: algo mudou').item.json.action;
 const board = $json;
@@ -17,7 +17,7 @@ const cards = (board.cards || []).map((c) => ({
 
 const data = $getWorkflowStaticData('global');
 const inSlot = new Set(cards.filter((c) => SLOT_LISTS.includes(c.list)).map((c) => c.id));
-// A dispatched card that left "Em andamento"/"Para teste" no longer holds the slot.
+// A dispatched card that left the slot lists no longer holds the slot.
 const dispatched = (data.dispatched || []).filter((id) => inSlot.has(id));
 
 const d = action.data || {};
