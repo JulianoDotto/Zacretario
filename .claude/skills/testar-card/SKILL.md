@@ -13,7 +13,8 @@ Fecha o ciclo do Kanban (`docs/kanban.md`): o agente deixou um PR e o card em `P
 2. **PR e branch:** `git fetch origin`, depois `git log --oneline origin/main..origin/<branch>` e `git diff --stat origin/main...origin/<branch>`. A branch é `card/<número>-<slug>`. Leia o diff inteiro antes de testar: é o que vai para a produção.
 3. **Avisos.** Pare e conte ao Juliano antes de testar se:
    - **o PR partiu de uma `main` antiga:** `git merge-base --is-ancestor origin/main origin/<branch>` falha. Diga o que mudou na `main` desde então (`git log origin/<branch>..origin/main --oneline`) e se toca os mesmos arquivos. Se tocar, sugira devolver o card para `Em andamento`, para o agente refazer a partir da `main` nova;
-   - **o n8n-teste tem outra versão do workflow:** para cada `workflows/*.json` do PR, compare com o workflow de mesmo `id` no MCP `n8n-teste` (nós, parâmetros, conexões). O teste só vale se os dois forem iguais.
+   - **o n8n-teste tem outra versão do workflow:** para cada `workflows/*.json` do PR, compare com o workflow de mesmo `id` no MCP `n8n-teste` (nós, parâmetros, conexões). O teste só vale se os dois forem iguais;
+   - **a spec não veio:** se o card tem um comentário `Spec: <caminho>`, o arquivo tem que estar no PR (ou já igual na `main`) com o mesmo texto do comentário, e a checklist "Entrega" marcada. É por esse PR que o design entra no repositório.
 
 ## 2. Testar
 
