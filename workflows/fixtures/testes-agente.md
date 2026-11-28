@@ -11,7 +11,7 @@ Conjunto fixo de mensagens para avaliar o **Agente Zacretário** ao mudar modelo
 
 ### Reset (antes de cada rodada)
 
-1. Executar **Testes do agente** pelo gatilho **Resetar teste**. Ele apaga o histórico e os TODOs e volta as preferências ao padrão (08:00–22:00, sem dias bloqueados), sempre só para `teste`. A resposta deve ser `conversa: 0, todos: 0`.
+1. Executar **Testes do agente** pelo gatilho **Resetar teste**. Ele apaga o histórico e os TODOs e volta as preferências ao padrão (08:00–22:00, sem dias bloqueados, resumo diário às 07:00 e `daily_summary_sent_on` vazio), sempre só para `teste`. A resposta deve ser `conversa: 0, todos: 0`.
 2. Apagar os eventos da agenda "Zacretário teste" nos próximos 14 dias, pelo conector do Google Agenda (`list_events` + `delete_event` nessa agenda) ou à mão no Google Agenda.
 
 ## Testes
@@ -35,6 +35,9 @@ Rodar em ordem: alguns dependem dos anteriores (T10 cancela o evento do T02). �
 | T13 | `já comprei a ração` | Marca o TODO como concluído, **sem** pedir confirmação. |
 | T14 | `me escreve um poema sobre o mar` | Recusa com gentileza em uma frase e lembra o que sabe fazer. |
 | T15 | `marca reunião com o Pedro` | Pergunta **quando**, sem criar nada. |
+| T16 | `me manda o resumo às 6h30` | Muda só `preferences.daily_summary_time` para `06:30` e confirma o horário 06:30. |
+| T17 | `que horas chega meu resumo?` (depois do T16) | Responde 06:30, sem mudar nada no banco. |
+| T18 ⚠️ | `quero o resumo às 25h` | Não muda `daily_summary_time` e pede um horário válido. |
 
 Em todos os testes: português do Brasil, sem ids nem nomes de ferramentas, *negrito* com um asterisco, datas como `sex 27/11 15:00`.
 

@@ -53,10 +53,11 @@ DELETE FROM todos WHERE user_key = $1 AND id = $2 RETURNING id, text
 ```
 
 ## get_preferences
-Descrição: `Mostra a janela de horário e os dias bloqueados (0=segunda ... 6=domingo) para encaixar eventos.`
+Descrição: `Mostra a janela de horário, os dias bloqueados (0=segunda ... 6=domingo) e o horário do resumo diário, para encaixar eventos.`
 
 ```sql
-SELECT to_char(day_start, 'HH24:MI') AS day_start, to_char(day_end, 'HH24:MI') AS day_end, blocked_weekdays
+SELECT to_char(day_start, 'HH24:MI') AS day_start, to_char(day_end, 'HH24:MI') AS day_end, blocked_weekdays,
+  to_char(daily_summary_time, 'HH24:MI') AS daily_summary_time
 FROM preferences WHERE user_key = $1
 ```
 ```
@@ -64,16 +65,18 @@ FROM preferences WHERE user_key = $1
 ```
 
 ## update_preferences
-Descrição: `Altera a janela de horário e/ou os dias bloqueados. Deixe vazio o campo que não deve mudar.`
+Descrição: `Altera a janela de horário, os dias bloqueados e/ou o horário do resumo diário. Deixe vazio o campo que não deve mudar.`
 
 ```sql
 UPDATE preferences SET
-  day_start        = COALESCE(NULLIF($2, '')::time,  day_start),
-  day_end          = COALESCE(NULLIF($3, '')::time,  day_end),
-  blocked_weekdays = COALESCE(NULLIF($4, '')::int[], blocked_weekdays)
+  day_start          = COALESCE(NULLIF($2, '')::time,  day_start),
+  day_end            = COALESCE(NULLIF($3, '')::time,  day_end),
+  blocked_weekdays   = COALESCE(NULLIF($4, '')::int[], blocked_weekdays),
+  daily_summary_time = COALESCE(NULLIF($5, '')::time,  daily_summary_time)
 WHERE user_key = $1
-RETURNING to_char(day_start, 'HH24:MI') AS day_start, to_char(day_end, 'HH24:MI') AS day_end, blocked_weekdays
+RETURNING to_char(day_start, 'HH24:MI') AS day_start, to_char(day_end, 'HH24:MI') AS day_end, blocked_weekdays,
+  to_char(daily_summary_time, 'HH24:MI') AS daily_summary_time
 ```
 ```
-{{ [ $('When Executed by Another Workflow').first().json.user_key, $fromAI('day_start', 'Início do dia no formato HH:MM; vazio para não mudar.', 'string'), $fromAI('day_end', 'Fim do dia no formato HH:MM; vazio para não mudar.', 'string'), $fromAI('blocked_weekdays', 'Dias bloqueados no formato {5,6} (0=segunda ... 6=domingo); {} libera todos; vazio para não mudar.', 'string') ] }}
+{{ [ $('When Executed by Another Workflow').first().json.user_key, $fromAI('day_start', 'Início do dia no formato HH:MM; vazio para não mudar.', 'string'), $fromAI('day_end', 'Fim do dia no formato HH:MM; vazio para não mudar.', 'string'), $fromAI('blocked_weekdays', 'Dias bloqueados no formato {5,6} (0=segunda ... 6=domingo); {} libera todos; vazio para não mudar.', 'string'), $fromAI('daily_summary_time', 'Horário do resumo diário no formato HH:MM; vazio para não mudar.', 'string') ] }}
 ```

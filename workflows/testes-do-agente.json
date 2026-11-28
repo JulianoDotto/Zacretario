@@ -142,7 +142,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "DELETE FROM conversation WHERE user_key = 'teste';\nDELETE FROM todos WHERE user_key = 'teste';\nUPDATE preferences SET day_start = '08:00', day_end = '22:00', blocked_weekdays = '{}' WHERE user_key = 'teste';\nSELECT (SELECT count(*) FROM conversation WHERE user_key = 'teste') AS conversa, (SELECT count(*) FROM todos WHERE user_key = 'teste') AS todos;",
+        "query": "DELETE FROM conversation WHERE user_key = 'teste';\nDELETE FROM todos WHERE user_key = 'teste';\nUPDATE preferences SET day_start = '08:00', day_end = '22:00', blocked_weekdays = '{}', daily_summary_time = '07:00', daily_summary_sent_on = NULL WHERE user_key = 'teste';\nSELECT (SELECT count(*) FROM conversation WHERE user_key = 'teste') AS conversa, (SELECT count(*) FROM todos WHERE user_key = 'teste') AS todos;",
         "options": {}
       },
       "credentials": {
