@@ -6,6 +6,8 @@ O card tem três partes: o **título**, a **descrição** (Markdown, com as cinc
 
 Curto e no infinitivo, dizendo o que muda para quem usa. Exemplos: `Lembrar compromisso 1 h antes`, `Aceitar áudio no lugar de texto`.
 
+Escreva o título **sem o número**: a escuta do quadro põe `(#N) ` no começo, com o número que o Trello dá ao card, logo depois de criado (fica `(#12) Lembrar compromisso 1 h antes`).
+
 ## Descrição
 
 ```markdown
