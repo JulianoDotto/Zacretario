@@ -15,6 +15,20 @@ test('texto continua igual', () => {
   assert.equal(out.tooBig, false);
 });
 
+test('pushName vem de data.pushName', () => {
+  const item = fixture('messages-upsert-texto.json');
+  item.body.data.pushName = 'Maria';
+  assert.equal(run(item).pushName, 'Maria');
+});
+
+test('pushName vazio, só espaços ou ausente vira null', () => {
+  for (const pushName of ['', '   ', undefined, null]) {
+    const item = fixture('messages-upsert-texto.json');
+    item.body.data.pushName = pushName;
+    assert.equal(run(item).pushName, null);
+  }
+});
+
 test('áudio próprio', () => {
   const out = run(fixture('messages-upsert-audio.json'));
   assert.equal(out.isText, false);

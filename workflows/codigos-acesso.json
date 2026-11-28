@@ -1,0 +1,566 @@
+{
+  "id": "KsIIYisa8Zv3j9TU",
+  "name": "Códigos de acesso",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "882d93f1-1be9-4f8c-881c-3be53b0b665b",
+      "name": "Chamado por outro workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action",
+              "type": "string"
+            },
+            {
+              "name": "user_key",
+              "type": "string"
+            },
+            {
+              "name": "sender",
+              "type": "string"
+            },
+            {
+              "name": "pushName",
+              "type": "string"
+            },
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4fede6a2-7ef0-45a6-9d6e-1fc5c0afef54",
+      "name": "É liberar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "liberar",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "799bb474-451a-44f8-ab05-cc9f6ca6c5de",
+      "name": "Ler admin",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        -160
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT EXISTS (SELECT 1 FROM users WHERE key = $1 AND active AND is_admin) AS is_admin, $2::text AS action, $3::text AS text, (SELECT array_agg(gen_random_uuid()::text) FROM generate_series(1, 20)) AS entropy",
+        "options": {
+          "queryReplacement": "={{ [$json.user_key, $json.action, $json.text] }}"
+        }
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "5m9yHkKV7JeOd48c",
+          "name": "Postgres Zacretário"
+        }
+      }
+    },
+    {
+      "id": "c4336903-16eb-4e62-8694-44fde0e71cf6",
+      "name": "É admin?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.is_admin }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7ba0c143-2023-43c2-9a52-13488a85be3b",
+      "name": "Gerou códigos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        -240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.codes.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9ab6bf4b-d515-4fa8-a270-22dca4b73ffd",
+      "name": "Gravar códigos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1344,
+        -320
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH ins AS (INSERT INTO access_codes (code, created_by) SELECT unnest(string_to_array($1, ',')), $2 RETURNING code) SELECT count(*)::int AS gravados FROM ins",
+        "options": {
+          "queryReplacement": "={{ [$json.codes.join(','), $('Chamado por outro workflow').item.json.user_key] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "5m9yHkKV7JeOd48c",
+          "name": "Postgres Zacretário"
+        }
+      }
+    },
+    {
+      "id": "749046d6-83c5-45fe-81b1-97bbae3e4a29",
+      "name": "Responder códigos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1568,
+        -320
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "handled",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "r2",
+              "name": "reply",
+              "value": "={{ $('Calcular liberar').item.json.reply }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "35e02e91-b975-4599-b023-6d68aae3ff11",
+      "name": "Responder comando",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1344,
+        -160
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r3",
+              "name": "handled",
+              "value": "={{ $json.matched }}",
+              "type": "boolean"
+            },
+            {
+              "id": "r4",
+              "name": "reply",
+              "value": "={{ $json.reply }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "82782ef5-b01f-4fa1-9bdc-5dc6a5c11393",
+      "name": "Não é admin",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        -40
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r5",
+              "name": "handled",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "r6",
+              "name": "reply",
+              "value": "={{ null }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ded88f9a-44fc-4d08-96f6-9b5f2e0d3f41",
+      "name": "Calcular liberar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -240
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// n8n Code node \"Códigos de acesso\" — mode: Run Once for Each Item.\n// Pure logic of the \"Códigos de acesso\" sub-workflow; the database work stays in\n// the workflow's Postgres nodes. Input: { action: 'liberar' | 'resgatar', text, pushName, entropy }.\n//\n// liberar  -> { matched, count, codes, reply }\n//   matched: the text is the \"libera N códigos\" command (whoever sent it).\n//   reply:   the out-of-range notice, or the new codes one per line, or null.\n// resgatar -> { valid, code, userKey, name, reply }\n//   valid: the whole text is a code (trimmed, any case). reply is the welcome message.\n\nconst ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no 0/O/1/I\nconst CODE_LENGTH = 6;\nconst MAX_CODES = 20;\nconst LIMIT_REPLY = `Posso liberar de 1 a ${MAX_CODES} códigos por vez.`;\nconst NEW_PERSON = 'Pessoa nova';\n\n// Lowercase and without accents, so \"CÓDIGOS\" and \"codigos\" are the same.\nconst fold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();\n\n// n8n's Code node has neither `crypto` nor `require('crypto')`, so the randomness comes\n// from the database: the workflow passes `entropy`, UUIDs from Postgres' gen_random_uuid().\n// The first 12 hex digits of a v4 UUID (before the version nibble) are 6 random bytes.\n// 32 divides 256, so `byte % 32` is uniform: no modulo bias.\nfunction codeFrom(uuid) {\n  const hex = String(uuid).replace(/-/g, '').slice(0, CODE_LENGTH * 2);\n  let code = '';\n  for (let i = 0; i < CODE_LENGTH; i++) code += ALPHABET[parseInt(hex.slice(i * 2, i * 2 + 2), 16) % ALPHABET.length];\n  return code;\n}\n\nfunction newCodes(count, entropy) {\n  if (!Array.isArray(entropy) || entropy.length < count) {\n    throw new Error(`entropy: need ${count} random UUIDs from the database`);\n  }\n  const codes = new Set();\n  for (const uuid of entropy) {\n    if (codes.size === count) break;\n    codes.add(codeFrom(uuid));\n  }\n  if (codes.size < count) throw new Error('entropy: repeated codes, run again');\n  return [...codes];\n}\n\nfunction liberar(text, entropy) {\n  const none = { matched: false, count: 0, codes: [], reply: null };\n  if (typeof text !== 'string') return none;\n  const m = fold(text).trim().match(/^libera\\s+(\\d+)\\s+codigos?(\\s+de\\s+acesso)?$/);\n  if (!m) return none;\n  const count = Number(m[1]);\n  if (count < 1 || count > MAX_CODES) return { ...none, matched: true, reply: LIMIT_REPLY };\n  const codes = newCodes(count, entropy);\n  return { matched: true, count, codes, reply: codes.join('\\n') };\n}\n\nfunction resgatar(text, pushName) {\n  const none = { valid: false, code: null, userKey: null, name: null, reply: null };\n  if (typeof text !== 'string') return none;\n  const code = text.trim().toUpperCase();\n  if (!new RegExp(`^[${ALPHABET}]{${CODE_LENGTH}}$`).test(code)) return none;\n\n  const given = typeof pushName === 'string' ? pushName.trim() : '';\n  const name = given !== '' ? given : NEW_PERSON;\n  const slug = fold(given).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');\n  return {\n    valid: true,\n    code,\n    userKey: `${slug || 'pessoa'}-${code.toLowerCase()}`,\n    name,\n    reply: `Oi, ${name}! Seu acesso ao Zacretário está liberado 🎉 Pode me mandar suas tarefas por aqui. A agenda Google ainda não está conectada.`,\n  };\n}\n\nconst { action, text, pushName, entropy } = $json;\nconst none = { matched: false, count: 0, codes: [], valid: false, code: null, userKey: null, name: null, reply: null };\n\nlet out = none;\nif (action === 'liberar') out = { ...none, ...liberar(text, entropy) };\nelse if (action === 'resgatar') out = { ...none, ...resgatar(text, pushName) };\n\nreturn { json: out };\n"
+      }
+    },
+    {
+      "id": "38047e0b-b4de-45bf-a3ca-29464db73d49",
+      "name": "Calcular resgate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        200
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// n8n Code node \"Códigos de acesso\" — mode: Run Once for Each Item.\n// Pure logic of the \"Códigos de acesso\" sub-workflow; the database work stays in\n// the workflow's Postgres nodes. Input: { action: 'liberar' | 'resgatar', text, pushName, entropy }.\n//\n// liberar  -> { matched, count, codes, reply }\n//   matched: the text is the \"libera N códigos\" command (whoever sent it).\n//   reply:   the out-of-range notice, or the new codes one per line, or null.\n// resgatar -> { valid, code, userKey, name, reply }\n//   valid: the whole text is a code (trimmed, any case). reply is the welcome message.\n\nconst ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no 0/O/1/I\nconst CODE_LENGTH = 6;\nconst MAX_CODES = 20;\nconst LIMIT_REPLY = `Posso liberar de 1 a ${MAX_CODES} códigos por vez.`;\nconst NEW_PERSON = 'Pessoa nova';\n\n// Lowercase and without accents, so \"CÓDIGOS\" and \"codigos\" are the same.\nconst fold = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();\n\n// n8n's Code node has neither `crypto` nor `require('crypto')`, so the randomness comes\n// from the database: the workflow passes `entropy`, UUIDs from Postgres' gen_random_uuid().\n// The first 12 hex digits of a v4 UUID (before the version nibble) are 6 random bytes.\n// 32 divides 256, so `byte % 32` is uniform: no modulo bias.\nfunction codeFrom(uuid) {\n  const hex = String(uuid).replace(/-/g, '').slice(0, CODE_LENGTH * 2);\n  let code = '';\n  for (let i = 0; i < CODE_LENGTH; i++) code += ALPHABET[parseInt(hex.slice(i * 2, i * 2 + 2), 16) % ALPHABET.length];\n  return code;\n}\n\nfunction newCodes(count, entropy) {\n  if (!Array.isArray(entropy) || entropy.length < count) {\n    throw new Error(`entropy: need ${count} random UUIDs from the database`);\n  }\n  const codes = new Set();\n  for (const uuid of entropy) {\n    if (codes.size === count) break;\n    codes.add(codeFrom(uuid));\n  }\n  if (codes.size < count) throw new Error('entropy: repeated codes, run again');\n  return [...codes];\n}\n\nfunction liberar(text, entropy) {\n  const none = { matched: false, count: 0, codes: [], reply: null };\n  if (typeof text !== 'string') return none;\n  const m = fold(text).trim().match(/^libera\\s+(\\d+)\\s+codigos?(\\s+de\\s+acesso)?$/);\n  if (!m) return none;\n  const count = Number(m[1]);\n  if (count < 1 || count > MAX_CODES) return { ...none, matched: true, reply: LIMIT_REPLY };\n  const codes = newCodes(count, entropy);\n  return { matched: true, count, codes, reply: codes.join('\\n') };\n}\n\nfunction resgatar(text, pushName) {\n  const none = { valid: false, code: null, userKey: null, name: null, reply: null };\n  if (typeof text !== 'string') return none;\n  const code = text.trim().toUpperCase();\n  if (!new RegExp(`^[${ALPHABET}]{${CODE_LENGTH}}$`).test(code)) return none;\n\n  const given = typeof pushName === 'string' ? pushName.trim() : '';\n  const name = given !== '' ? given : NEW_PERSON;\n  const slug = fold(given).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');\n  return {\n    valid: true,\n    code,\n    userKey: `${slug || 'pessoa'}-${code.toLowerCase()}`,\n    name,\n    reply: `Oi, ${name}! Seu acesso ao Zacretário está liberado 🎉 Pode me mandar suas tarefas por aqui. A agenda Google ainda não está conectada.`,\n  };\n}\n\nconst { action, text, pushName, entropy } = $json;\nconst none = { matched: false, count: 0, codes: [], valid: false, code: null, userKey: null, name: null, reply: null };\n\nlet out = none;\nif (action === 'liberar') out = { ...none, ...liberar(text, entropy) };\nelse if (action === 'resgatar') out = { ...none, ...resgatar(text, pushName) };\n\nreturn { json: out };\n"
+      }
+    },
+    {
+      "id": "0407c3a7-0880-45d8-a46a-631b25a282d7",
+      "name": "Código válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c4",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "823e6b35-cff9-4d17-bec9-b93f8cd62789",
+      "name": "Resgatar código",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        896,
+        120
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH m AS (UPDATE access_codes SET used_by = $2, used_at = now() WHERE code = $1 AND used_by IS NULL RETURNING code), u AS (INSERT INTO users (key, whatsapp_id, name, is_admin) SELECT $2, $3, $4, false FROM m RETURNING key), p AS (INSERT INTO preferences (user_key) SELECT key FROM u RETURNING user_key) SELECT key FROM u",
+        "options": {
+          "queryReplacement": "={{ [$json.code, $json.userKey, $('Chamado por outro workflow').item.json.sender, $json.name] }}"
+        }
+      },
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "5m9yHkKV7JeOd48c",
+          "name": "Postgres Zacretário"
+        }
+      }
+    },
+    {
+      "id": "1b77dd5f-6c78-446e-a890-5fa192ba8e3b",
+      "name": "Resultado do resgate",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        120
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r7",
+              "name": "handled",
+              "value": "={{ !!$json.key }}",
+              "type": "boolean"
+            },
+            {
+              "id": "r8",
+              "name": "reply",
+              "value": "={{ $json.key ? $('Calcular resgate').item.json.reply : null }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2cf7b236-f1a8-461c-85a6-53b561b38dfc",
+      "name": "Código inválido",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r9",
+              "name": "handled",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "r10",
+              "name": "reply",
+              "value": "={{ null }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Chamado por outro workflow": {
+      "main": [
+        [
+          {
+            "node": "É liberar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É liberar?": {
+      "main": [
+        [
+          {
+            "node": "Ler admin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Calcular resgate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler admin": {
+      "main": [
+        [
+          {
+            "node": "É admin?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É admin?": {
+      "main": [
+        [
+          {
+            "node": "Calcular liberar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Não é admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular liberar": {
+      "main": [
+        [
+          {
+            "node": "Gerou códigos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerou códigos?": {
+      "main": [
+        [
+          {
+            "node": "Gravar códigos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar códigos": {
+      "main": [
+        [
+          {
+            "node": "Responder códigos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular resgate": {
+      "main": [
+        [
+          {
+            "node": "Código válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Código válido?": {
+      "main": [
+        [
+          {
+            "node": "Resgatar código",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Código inválido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resgatar código": {
+      "main": [
+        [
+          {
+            "node": "Resultado do resgate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}

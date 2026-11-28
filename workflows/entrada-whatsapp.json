@@ -24,7 +24,7 @@
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// n8n Code node \"Normalizar mensagem\" — mode: Run Once for Each Item.\n// Turns the Evolution API MESSAGES_UPSERT webhook into the few fields the\n// rest of the workflow needs. Payload sample: workflows/fixtures/messages-upsert-texto.json\n\n// Any media type. Readable ones (see readableMedia) go to \"Ler mídia\";\n// the rest get the \"text only\" notice.\nconst MEDIA_TYPES = new Set([\n  'imageMessage', 'audioMessage', 'videoMessage', 'documentMessage', 'documentWithCaptionMessage',\n  'stickerMessage', 'locationMessage', 'liveLocationMessage', 'contactMessage', 'contactsArrayMessage',\n  'ptvMessage',\n]);\n\n// Limits for readable media. Above them the person gets a polite notice and\n// nothing is fetched. Missing metadata never blocks a message.\nconst MAX_AUDIO_SECONDS = 300;\n// Anthropic's 5 MB image limit counts the base64 text, which is 4/3 of the file.\nconst MAX_IMAGE_BYTES = (5 * 1024 * 1024 * 3) / 4;\nconst MAX_PDF_BYTES = 10 * 1024 * 1024;\nconst MAX_PDF_PAGES = 10;\n\n// WhatsApp sends 64-bit sizes as {low, high}; they may also come as a number or a string.\nfunction toNumber(value) {\n  if (value == null) return null;\n  if (typeof value === 'object') return (value.high >>> 0) * 2 ** 32 + (value.low >>> 0);\n  const n = Number(value);\n  return Number.isFinite(n) ? n : null;\n}\n\nconst over = (value, max) => value !== null && value > max;\n\n// Copy of the message without WhatsApp's preview thumbnails (base64 of the\n// picture or of the PDF's first page). Evolution does not need them to download.\nfunction withoutThumbnails(message) {\n  return JSON.parse(JSON.stringify(message, (k, v) => (k === 'jpegThumbnail' ? undefined : v)));\n}\n\n// Returns { mediaKind, media } for audio, images and PDFs, or null.\nfunction readableMedia(message) {\n  if (message.audioMessage) return { mediaKind: 'audio', media: message.audioMessage };\n  if (message.imageMessage) return { mediaKind: 'image', media: message.imageMessage };\n  const doc = message.documentMessage\n    ?? message.documentWithCaptionMessage?.message?.documentMessage;\n  if (doc?.mimetype === 'application/pdf') return { mediaKind: 'pdf', media: doc };\n  return null;\n}\n\nfunction isTooBig(mediaKind, media) {\n  const bytes = toNumber(media.fileLength);\n  if (mediaKind === 'audio') return over(toNumber(media.seconds), MAX_AUDIO_SECONDS);\n  if (mediaKind === 'image') return over(bytes, MAX_IMAGE_BYTES);\n  return over(bytes, MAX_PDF_BYTES) || over(toNumber(media.pageCount), MAX_PDF_PAGES);\n}\n\nconst body = $json.body ?? {};\nconst data = body.data ?? {};\nconst key = data.key ?? {};\n\n// Disappearing and view-once messages wrap the real message one level down.\nlet message = data.message ?? {};\nfor (const wrapper of ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2']) {\n  if (message[wrapper]?.message) message = message[wrapper].message;\n}\n\n// WhatsApp is moving senders to \"@lid\" ids. Prefer the phone JID when either\n// field carries one; otherwise keep the raw id so it can still be allowlisted.\nconst jids = [key.remoteJid, key.remoteJidAlt].filter(Boolean);\nconst phoneJid = jids.find((jid) => jid.endsWith('@s.whatsapp.net'));\nconst sender = phoneJid ? phoneJid.split('@')[0] : (key.remoteJid ?? '');\n\nconst rawText = message.conversation ?? message.extendedTextMessage?.text ?? null;\nconst text = typeof rawText === 'string' && rawText.trim() !== '' ? rawText.trim() : null;\nconst isText = text !== null;\nconst isMedia = !isText && Object.keys(message).some((type) => MEDIA_TYPES.has(type));\n\nconst readable = isMedia ? readableMedia(message) : null;\nconst media = readable?.media ?? {};\nconst rawCaption = typeof media.caption === 'string' ? media.caption.trim() : '';\n\nreturn {\n  json: {\n    isMessageEvent: body.event === 'messages.upsert',\n    messageId: key.id ?? '',\n    chatId: key.remoteJid ?? '', // reply exactly where the message came from\n    sender,\n    text,\n    fromMe: key.fromMe === true,\n    isGroup: (key.remoteJid ?? '').endsWith('@g.us'),\n    isText,\n    // Readable media: 'audio' | 'image' | 'pdf'. null for text and for media the bot can't read.\n    mediaKind: readable?.mediaKind ?? null,\n    mimetype: readable ? (media.mimetype ?? null) : null,\n    caption: rawCaption !== '' ? rawCaption : null,\n    // Forwarded media is someone else's: its voice or caption is data, not a request.\n    isForwarded: media.contextInfo?.isForwarded === true || data.contextInfo?.isForwarded === true,\n    tooBig: readable ? isTooBig(readable.mediaKind, media) : false,\n    // Evolution does not store messages (DATABASE_SAVE_DATA_NEW_MESSAGE=false), so\n    // \"Ler mídia\" hands it the whole message: the media keys let it download and decrypt.\n    webMessage: readable ? { key, message: withoutThumbnails(message) } : null,\n    // Reactions, edits, deletions, poll votes and other events: no reply at all.\n    ignore: !isText && !isMedia,\n  },\n};\n"
+        "jsCode": "// n8n Code node \"Normalizar mensagem\" — mode: Run Once for Each Item.\n// Turns the Evolution API MESSAGES_UPSERT webhook into the few fields the\n// rest of the workflow needs. Payload sample: workflows/fixtures/messages-upsert-texto.json\n\n// Any media type. Readable ones (see readableMedia) go to \"Ler mídia\";\n// the rest get the \"text only\" notice.\nconst MEDIA_TYPES = new Set([\n  'imageMessage', 'audioMessage', 'videoMessage', 'documentMessage', 'documentWithCaptionMessage',\n  'stickerMessage', 'locationMessage', 'liveLocationMessage', 'contactMessage', 'contactsArrayMessage',\n  'ptvMessage',\n]);\n\n// Limits for readable media. Above them the person gets a polite notice and\n// nothing is fetched. Missing metadata never blocks a message.\nconst MAX_AUDIO_SECONDS = 300;\n// Anthropic's 5 MB image limit counts the base64 text, which is 4/3 of the file.\nconst MAX_IMAGE_BYTES = (5 * 1024 * 1024 * 3) / 4;\nconst MAX_PDF_BYTES = 10 * 1024 * 1024;\nconst MAX_PDF_PAGES = 10;\n\n// WhatsApp sends 64-bit sizes as {low, high}; they may also come as a number or a string.\nfunction toNumber(value) {\n  if (value == null) return null;\n  if (typeof value === 'object') return (value.high >>> 0) * 2 ** 32 + (value.low >>> 0);\n  const n = Number(value);\n  return Number.isFinite(n) ? n : null;\n}\n\nconst over = (value, max) => value !== null && value > max;\n\n// Copy of the message without WhatsApp's preview thumbnails (base64 of the\n// picture or of the PDF's first page). Evolution does not need them to download.\nfunction withoutThumbnails(message) {\n  return JSON.parse(JSON.stringify(message, (k, v) => (k === 'jpegThumbnail' ? undefined : v)));\n}\n\n// Returns { mediaKind, media } for audio, images and PDFs, or null.\nfunction readableMedia(message) {\n  if (message.audioMessage) return { mediaKind: 'audio', media: message.audioMessage };\n  if (message.imageMessage) return { mediaKind: 'image', media: message.imageMessage };\n  const doc = message.documentMessage\n    ?? message.documentWithCaptionMessage?.message?.documentMessage;\n  if (doc?.mimetype === 'application/pdf') return { mediaKind: 'pdf', media: doc };\n  return null;\n}\n\nfunction isTooBig(mediaKind, media) {\n  const bytes = toNumber(media.fileLength);\n  if (mediaKind === 'audio') return over(toNumber(media.seconds), MAX_AUDIO_SECONDS);\n  if (mediaKind === 'image') return over(bytes, MAX_IMAGE_BYTES);\n  return over(bytes, MAX_PDF_BYTES) || over(toNumber(media.pageCount), MAX_PDF_PAGES);\n}\n\nconst body = $json.body ?? {};\nconst data = body.data ?? {};\nconst key = data.key ?? {};\n\n// Disappearing and view-once messages wrap the real message one level down.\nlet message = data.message ?? {};\nfor (const wrapper of ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2']) {\n  if (message[wrapper]?.message) message = message[wrapper].message;\n}\n\n// WhatsApp is moving senders to \"@lid\" ids. Prefer the phone JID when either\n// field carries one; otherwise keep the raw id so it can still be allowlisted.\nconst jids = [key.remoteJid, key.remoteJidAlt].filter(Boolean);\nconst phoneJid = jids.find((jid) => jid.endsWith('@s.whatsapp.net'));\nconst sender = phoneJid ? phoneJid.split('@')[0] : (key.remoteJid ?? '');\n\nconst rawText = message.conversation ?? message.extendedTextMessage?.text ?? null;\nconst text = typeof rawText === 'string' && rawText.trim() !== '' ? rawText.trim() : null;\nconst isText = text !== null;\nconst isMedia = !isText && Object.keys(message).some((type) => MEDIA_TYPES.has(type));\n\nconst readable = isMedia ? readableMedia(message) : null;\nconst media = readable?.media ?? {};\nconst rawCaption = typeof media.caption === 'string' ? media.caption.trim() : '';\n\nreturn {\n  json: {\n    isMessageEvent: body.event === 'messages.upsert',\n    messageId: key.id ?? '',\n    chatId: key.remoteJid ?? '', // reply exactly where the message came from\n    sender,\n    // WhatsApp profile name; \"Códigos de acesso\" uses it to name a new user.\n    pushName: typeof data.pushName === 'string' && data.pushName.trim() !== '' ? data.pushName.trim() : null,\n    text,\n    fromMe: key.fromMe === true,\n    isGroup: (key.remoteJid ?? '').endsWith('@g.us'),\n    isText,\n    // Readable media: 'audio' | 'image' | 'pdf'. null for text and for media the bot can't read.\n    mediaKind: readable?.mediaKind ?? null,\n    mimetype: readable ? (media.mimetype ?? null) : null,\n    caption: rawCaption !== '' ? rawCaption : null,\n    // Forwarded media is someone else's: its voice or caption is data, not a request.\n    isForwarded: media.contextInfo?.isForwarded === true || data.contextInfo?.isForwarded === true,\n    tooBig: readable ? isTooBig(readable.mediaKind, media) : false,\n    // Evolution does not store messages (DATABASE_SAVE_DATA_NEW_MESSAGE=false), so\n    // \"Ler mídia\" hands it the whole message: the media keys let it download and decrypt.\n    webMessage: readable ? { key, message: withoutThumbnails(message) } : null,\n    // Reactions, edits, deletions, poll votes and other events: no reply at all.\n    ignore: !isText && !isMedia,\n  },\n};\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -278,7 +278,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT key, name, calendar_id, timezone FROM users WHERE whatsapp_id = $1 AND active",
+        "query": "SELECT key, name, calendar_id, timezone, is_admin FROM users WHERE whatsapp_id = $1 AND active",
         "options": {
           "queryReplacement": "={{ $('Normalizar mensagem').item.json.sender }}"
         }
@@ -867,6 +867,389 @@
           "name": "Evolution API"
         }
       }
+    },
+    {
+      "id": "dd347aa0-bd05-4839-8528-1ec799d3746a",
+      "name": "Comando de liberar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        -420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cl1",
+              "leftValue": "={{ $('Buscar usuário').item.json.is_admin === true && ($json.text ?? '').toLowerCase().startsWith('libera') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "26bb841c-f0e9-4b42-893c-199ef5283b49",
+      "name": "Liberar códigos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2016,
+        -520
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "KsIIYisa8Zv3j9TU",
+          "cachedResultName": "Códigos de acesso",
+          "cachedResultUrl": "/workflow/KsIIYisa8Zv3j9TU"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "liberar",
+            "user_key": "={{ $json.user_key }}",
+            "sender": "",
+            "pushName": "",
+            "text": "={{ $json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_key",
+              "displayName": "user_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "sender",
+              "displayName": "sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "pushName",
+              "displayName": "pushName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      }
+    },
+    {
+      "id": "eb34d264-199d-4697-b943-e3234e6a7065",
+      "name": "Liberou?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2240,
+        -520
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "lb1",
+              "leftValue": "={{ $json.handled === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "418277a6-c594-46c0-b4c3-cbb1d3cd7cd1",
+      "name": "Resposta dos códigos",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2464,
+        -620
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rc1",
+              "name": "text",
+              "value": "={{ $json.reply }}",
+              "type": "string"
+            },
+            {
+              "id": "rc2",
+              "name": "chatId",
+              "value": "={{ $('Contexto').item.json.chatId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fc8b9d82-a8b1-4aa6-85f6-4ff6879301fd",
+      "name": "Voltar ao contexto",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2464,
+        -440
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ $('Contexto').item.json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "4ae922d2-7151-4604-a867-8fa502ca635e",
+      "name": "É texto? (desconhecido)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "td1",
+              "leftValue": "={{ $('Normalizar mensagem').item.json.isText }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "91241f67-d9ad-476b-b768-6be76370cd1d",
+      "name": "Resgatar código",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2016,
+        -40
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "KsIIYisa8Zv3j9TU",
+          "cachedResultName": "Códigos de acesso",
+          "cachedResultUrl": "/workflow/KsIIYisa8Zv3j9TU"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "resgatar",
+            "user_key": "",
+            "sender": "={{ $('Normalizar mensagem').item.json.sender }}",
+            "pushName": "={{ $('Normalizar mensagem').item.json.pushName ?? '' }}",
+            "text": "={{ $('Normalizar mensagem').item.json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_key",
+              "displayName": "user_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "sender",
+              "displayName": "sender",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "pushName",
+              "displayName": "pushName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      }
+    },
+    {
+      "id": "25810b43-e889-4651-9715-a8ec8254e649",
+      "name": "Resgatou?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2240,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "rg1",
+              "leftValue": "={{ $json.handled === true && !!$json.reply }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "05ddf3de-ebe0-4120-886a-0ba320b3724f",
+      "name": "Boas-vindas",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2464,
+        -40
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bv1",
+              "name": "text",
+              "value": "={{ $json.reply }}",
+              "type": "string"
+            },
+            {
+              "id": "bv2",
+              "name": "chatId",
+              "value": "={{ $('Normalizar mensagem').item.json.chatId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -987,7 +1370,131 @@
       "main": [
         [
           {
+            "node": "Comando de liberar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comando de liberar?": {
+      "main": [
+        [
+          {
+            "node": "Liberar códigos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "É texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liberar códigos": {
+      "main": [
+        [
+          {
+            "node": "Liberou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liberou?": {
+      "main": [
+        [
+          {
+            "node": "Resposta dos códigos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Voltar ao contexto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resposta dos códigos": {
+      "main": [
+        [
+          {
+            "node": "Dividir mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voltar ao contexto": {
+      "main": [
+        [
+          {
+            "node": "É texto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Número desconhecido": {
+      "main": [
+        [
+          {
+            "node": "É texto? (desconhecido)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É texto? (desconhecido)": {
+      "main": [
+        [
+          {
+            "node": "Resgatar código",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resgatar código": {
+      "main": [
+        [
+          {
+            "node": "Resgatou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resgatou?": {
+      "main": [
+        [
+          {
+            "node": "Boas-vindas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Boas-vindas": {
+      "main": [
+        [
+          {
+            "node": "Dividir mensagem",
             "type": "main",
             "index": 0
           }

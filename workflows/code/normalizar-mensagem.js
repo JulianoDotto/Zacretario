@@ -82,6 +82,8 @@ return {
     messageId: key.id ?? '',
     chatId: key.remoteJid ?? '', // reply exactly where the message came from
     sender,
+    // WhatsApp profile name; "Códigos de acesso" uses it to name a new user.
+    pushName: typeof data.pushName === 'string' && data.pushName.trim() !== '' ? data.pushName.trim() : null,
     text,
     fromMe: key.fromMe === true,
     isGroup: (key.remoteJid ?? '').endsWith('@g.us'),

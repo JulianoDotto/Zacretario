@@ -21,3 +21,7 @@ ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO preferences (user_key) VALUES ('teste')
 ON CONFLICT (user_key) DO NOTHING;
+
+-- `teste` is an admin (needs sql/004_codigos_acesso.sql first), so the "Códigos de
+-- acesso" workflow can be tested in n8n-teste.
+UPDATE users SET is_admin = true WHERE key = 'teste';
