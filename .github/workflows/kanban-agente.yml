@@ -70,7 +70,7 @@ jobs:
           prompt: ${{ steps.prompt.outputs.text }}
           claude_args: >-
             --mcp-config .github/kanban-agente/mcp.json
-            --max-turns 80
+            --max-turns 120
             --permission-mode default
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh pr edit:*),Bash(gh pr list:*),Bash(node --test:*),mcp__trello,mcp__n8n-teste"
             --disallowedTools "mcp__n8n-teste__install_community_node"
@@ -91,16 +91,26 @@ jobs:
 
       # If the run fails or is cancelled before the agent could report, the card
       # would hold the slot in "Em andamento" with no sign of trouble. Mark it.
+      # A card already in "Para teste" was delivered (the run failed afterwards,
+      # e.g. on the turn limit in its last turn): note it, but do not block it.
       - name: Marcar o card como Bloqueado
         if: (failure() || cancelled()) && steps.validar.outcome == 'success'
         env:
           CARD_ID: ${{ github.event.client_payload.card_id }}
           BOARD_ID: ${{ vars.TRELLO_BOARD_ID }}
+          LIST_PARA_TESTE_ID: ${{ vars.TRELLO_LIST_PARA_TESTE_ID }}
           TRELLO_API_KEY: ${{ secrets.TRELLO_API_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           auth=(--data-urlencode "key=$TRELLO_API_KEY" --data-urlencode "token=$TRELLO_TOKEN")
+          list=$(curl -sfG "https://api.trello.com/1/cards/$CARD_ID" "${auth[@]}" \
+            --data-urlencode "fields=idList" | jq -r '.idList // empty' || true)
+          if [ -n "$list" ] && [ "$list" = "$LIST_PARA_TESTE_ID" ]; then
+            curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/actions/comments" \
+              "${auth[@]}" --data-urlencode "text=Aviso: a execução terminou com erro depois de o agente entregar o card (por exemplo, no limite de turnos). O PR e o roteiro acima valem — $RUN_URL"
+            exit 0
+          fi
           label=$(curl -sfG "https://api.trello.com/1/boards/$BOARD_ID/labels" "${auth[@]}" \
             | jq -r '.[] | select(.name == "Bloqueado") | .id')
           curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/idLabels" \
