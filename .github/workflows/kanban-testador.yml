@@ -75,8 +75,8 @@ jobs:
             --mcp-config .github/kanban-agente/mcp.json
             --max-turns 120
             --permission-mode default
-            --allowedTools "Read,Glob,Grep,Bash(git fetch:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(git checkout:*),Bash(git ls-remote:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(node --test:*),mcp__trello,mcp__n8n-teste"
-            --disallowedTools "Edit,Write,mcp__n8n-teste__install_community_node,mcp__n8n-teste__update_workflow,mcp__n8n-teste__create_workflow_from_code,mcp__n8n-teste__publish_workflow,mcp__n8n-teste__unpublish_workflow,mcp__n8n-teste__archive_workflow,mcp__n8n-teste__restore_workflow_version,mcp__n8n-teste__migrate_workflow"
+            --allowedTools "Read,Glob,Grep,Bash(git fetch:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(git checkout:*),Bash(git ls-remote:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(node --test:*),mcp__trello,mcp__n8n-teste__search_workflows,mcp__n8n-teste__get_workflow_details,mcp__n8n-teste__get_workflow_version,mcp__n8n-teste__get_workflow_history,mcp__n8n-teste__execute_workflow,mcp__n8n-teste__test_workflow,mcp__n8n-teste__prepare_workflow_pin_data,mcp__n8n-teste__get_workflow_execution,mcp__n8n-teste__search_workflow_executions,mcp__n8n-teste__search_data_tables,mcp__n8n-teste__get_data_table_rows,mcp__n8n-teste__get_node_types"
+            --disallowedTools "Edit,Write"
 
       # Lists only the name and the first word of the command (or the file) of
       # each tool the allowlist blocked: never tool results or whole commands,
@@ -94,7 +94,8 @@ jobs:
 
       # If the run fails or is cancelled before the tester could report, the card
       # would sit in "Para teste" with no sign of trouble. Mark it. A card the
-      # tester already moved (to "Pronto para o merge") only gets a warning.
+      # tester already moved, or already labelled with its result ("Bloqueado" or
+      # "Fator humano necessário"), was reported: it only gets a warning.
       - name: Marcar o card como Bloqueado
         if: (failure() || cancelled()) && steps.validar.outcome == 'success'
         env:
@@ -105,11 +106,26 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           auth=(--data-urlencode "key=$TRELLO_API_KEY" --data-urlencode "token=$TRELLO_TOKEN")
-          list=$(curl -sfG "https://api.trello.com/1/cards/$CARD_ID/list" "${auth[@]}"             --data-urlencode "fields=name" | jq -r '.name // empty' || true)
-          if [ "$list" != "Para teste" ]; then
-            curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/actions/comments"               "${auth[@]}" --data-urlencode "text=Aviso: a execução do testador terminou com erro depois de o card sair de Para teste. O resultado comentado acima vale — $RUN_URL"
+          comment() {
+            curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/actions/comments" \
+              "${auth[@]}" --data-urlencode "text=$1" || true
+          }
+          list=$(curl -sfG "https://api.trello.com/1/cards/$CARD_ID/list" "${auth[@]}" \
+            --data-urlencode "fields=name" | jq -r '.name // empty' || true)
+          labels=$(curl -sfG "https://api.trello.com/1/cards/$CARD_ID" "${auth[@]}" \
+            --data-urlencode "fields=labels" | jq -r '.labels[]?.name' || true)
+          # An empty list means Trello did not answer: go on and block, so the
+          # card never waits in silence.
+          if [ -n "$list" ] && [ "$list" != "Para teste" ]; then
+            comment "Aviso: a execução do testador terminou com erro depois de o card sair de Para teste. O resultado comentado acima vale — $RUN_URL"
             exit 0
           fi
-          label=$(curl -sfG "https://api.trello.com/1/boards/$BOARD_ID/labels" "${auth[@]}"             | jq -r '.[] | select(.name == "Bloqueado") | .id')
-          curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/idLabels"             "${auth[@]}" --data-urlencode "value=$label"
-          curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/actions/comments"             "${auth[@]}" --data-urlencode "text=Bloqueado: a execução do testador falhou ou foi cancelada antes de terminar — $RUN_URL"
+          if grep -qxE 'Bloqueado|Fator humano necessário' <<< "$labels"; then
+            comment "Aviso: a execução do testador terminou com erro depois de comentar o resultado. O resultado comentado acima vale — $RUN_URL"
+            exit 0
+          fi
+          label=$(curl -sfG "https://api.trello.com/1/boards/$BOARD_ID/labels" "${auth[@]}" \
+            | jq -r '.[] | select(.name == "Bloqueado") | .id' || true)
+          curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/idLabels" \
+            "${auth[@]}" --data-urlencode "value=$label" || true
+          comment "Bloqueado: a execução do testador falhou ou foi cancelada antes de terminar — $RUN_URL"

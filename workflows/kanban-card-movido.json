@@ -415,7 +415,7 @@
         },
         "options": {}
       },
-      "id": "892e7513-1c79-4c22-9e18-285e37657c08",
+      "id": "f25ea2dc-3b9e-49ec-8b52-f2974c81eabf",
       "name": "Testar?",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.4,
@@ -456,7 +456,7 @@
           }
         }
       },
-      "id": "1ec85b0c-fd42-4ccb-bbfd-799e99804be8",
+      "id": "1075f7c2-3e03-4535-aba1-f29caae13d8c",
       "name": "Disparar testador",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
@@ -473,48 +473,15 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "combinator": "and",
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "leftValue": "={{ $json.action?.type === 'createCard' || ($json.action?.type === 'updateCard' && $json.action?.data?.old?.name !== undefined) }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ]
-        },
-        "options": {}
-      },
-      "id": "7c6f7ebf-6f6b-4e82-9927-598ed60974e6",
-      "name": "Criou ou renomeou?",
-      "type": "n8n-nodes-base.filter",
-      "typeVersion": 2.4,
-      "position": [
-        224,
-        576
-      ]
-    },
-    {
-      "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// n8n Code node \"Numerar título\" (Kanban: card movido) — mode: Run Once for Each Item.\n// Every card title starts with \"(#<idShort>) \", the number Trello gives the card.\n// Input $json: the Trello webhook body ({ action: { type, data: { card, old } } }).\n// Output: { cardId, name } when the card needs a new title, or both null.\n// A title that is already right gives no rename: that ends the loop of the\n// webhook fired by our own rename.\n\nconst { type, data = {} } = $json.action || {};\nconst card = data.card || {};\nconst none = { json: { cardId: null, name: null } };\n\nconst created = type === 'createCard';\nconst renamed = type === 'updateCard' && data.old && 'name' in data.old;\nif (!created && !renamed) return none;\nif (!card.id || card.idShort == null || typeof card.name !== 'string') return none;\n\nconst rest = card.name.replace(/^\\s*(\\(#\\d+\\)\\s*)+/, '').trim();\nconst want = `(#${card.idShort}) ${rest}`;\nif (!rest || want === card.name) return none;\n\nreturn { json: { cardId: card.id, name: want } };\n"
+        "jsCode": "// n8n Code node \"Numerar título\" (Kanban: card movido) — mode: Run Once for Each Item.\n// Every card title starts with \"(#<idShort>) \", the number Trello gives the card.\n// Input $json: the Trello webhook body ({ action: { type, data: { card, old } } }).\n// Output: { cardId, name } when the card needs a new title, or both null.\n// A title that is already right gives no rename: that ends the loop of the\n// webhook fired by our own rename.\n\nconst { type, data = {} } = $json.action || {};\nconst card = data.card || {};\nconst none = { json: { cardId: null, name: null } };\n\n// Every way a card arrives on the board: created, copied (it carries the\n// original's title, number included), moved in from another board, converted\n// from a checklist item, or sent by e-mail.\nconst NEW_CARD = ['createCard', 'copyCard', 'moveCardToBoard', 'convertToCardFromCheckItem', 'emailCard'];\nconst created = NEW_CARD.includes(type);\nconst renamed = type === 'updateCard' && data.old && 'name' in data.old;\nif (!created && !renamed) return none;\nif (!card.id || card.idShort == null || typeof card.name !== 'string') return none;\n\nconst rest = card.name.replace(/^\\s*(\\(#\\d+\\)\\s*)+/, '').trim();\nconst want = `(#${card.idShort}) ${rest}`;\nif (!rest || want === card.name) return none;\n\nreturn { json: { cardId: card.id, name: want } };\n"
       },
-      "id": "6dd151f0-7882-470a-a430-16ee108eb63c",
+      "id": "cad30255-25e9-4565-8c4b-a86e123d427c",
       "name": "Numerar título",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        448,
+        224,
         576
       ]
     },
@@ -542,12 +509,12 @@
         },
         "options": {}
       },
-      "id": "a5d40c68-74ae-411e-b423-ecf9e593613f",
+      "id": "4a1eceb9-59a6-44aa-99ca-123975d905e2",
       "name": "Precisa renomear?",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.4,
       "position": [
-        672,
+        448,
         576
       ]
     },
@@ -564,12 +531,12 @@
           "name": "={{ $json.name }}"
         }
       },
-      "id": "3833d07f-19b2-4b2c-812b-b0e45975599a",
+      "id": "c4bc5895-6a7a-4e19-91a3-beec35cb28e8",
       "name": "Renomear card",
       "type": "n8n-nodes-base.trello",
       "typeVersion": 1,
       "position": [
-        896,
+        672,
         576
       ],
       "credentials": {
@@ -590,7 +557,7 @@
             "index": 0
           },
           {
-            "node": "Criou ou renomeou?",
+            "node": "Numerar título",
             "type": "main",
             "index": 0
           }
@@ -722,17 +689,6 @@
         ]
       ]
     },
-    "Criou ou renomeou?": {
-      "main": [
-        [
-          {
-            "node": "Numerar título",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Numerar título": {
       "main": [
         [
@@ -814,10 +770,9 @@
       "description": "Tira a etiqueta Na fila do card que começou ou que saiu da fila."
     },
     {
-      "id": "25dbe086-5a80-4969-bc10-2b9a4cbb11af",
+      "id": "abc30d0e-709d-4733-8ce6-e32569426d43",
       "name": "Numerar título",
       "nodeNames": [
-        "Criou ou renomeou?",
         "Numerar título",
         "Precisa renomear?",
         "Renomear card"

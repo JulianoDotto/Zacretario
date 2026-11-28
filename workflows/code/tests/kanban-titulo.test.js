@@ -50,3 +50,15 @@ test('sem idShort não renomeia', () => {
 test('comentário não mexe no título', () => {
   noRename(run(act('commentCard', { id: 'c1', name: 'Fazer X', idShort: 12 })));
 });
+
+test('card copiado pelo Trello (copyCard) recebe o próprio número', () => {
+  const out = run(act('copyCard', { id: 'c2', name: '(#3) Fazer X', idShort: 12 }));
+  assert.deepEqual(out, { cardId: 'c2', name: '(#12) Fazer X' });
+});
+
+test('card vindo de outro quadro, de um item de checklist ou por e-mail ganha número', () => {
+  for (const type of ['moveCardToBoard', 'convertToCardFromCheckItem', 'emailCard']) {
+    const out = run(act(type, { id: 'c3', name: 'Fazer Z', idShort: 13 }));
+    assert.equal(out.name, '(#13) Fazer Z', type);
+  }
+});

@@ -9,7 +9,11 @@ const { type, data = {} } = $json.action || {};
 const card = data.card || {};
 const none = { json: { cardId: null, name: null } };
 
-const created = type === 'createCard';
+// Every way a card arrives on the board: created, copied (it carries the
+// original's title, number included), moved in from another board, converted
+// from a checklist item, or sent by e-mail.
+const NEW_CARD = ['createCard', 'copyCard', 'moveCardToBoard', 'convertToCardFromCheckItem', 'emailCard'];
+const created = NEW_CARD.includes(type);
 const renamed = type === 'updateCard' && data.old && 'name' in data.old;
 if (!created && !renamed) return none;
 if (!card.id || card.idShort == null || typeof card.name !== 'string') return none;

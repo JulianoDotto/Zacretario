@@ -30,7 +30,7 @@ Every card on the "Zacretário" board shows its Trello number in the title, as i
 ## Design
 
 - **`workflows/code/kanban-titulo.js`** (Code node "Numerar título", one item at a time): takes the webhook action and returns `{ cardId, name }` when the card needs a new title, or nothing. It strips any leading `(#<digits>)` and spaces and puts `(#<idShort>) ` in front. A title that is already right gives no rename, which ends the loop. Tests in `workflows/code/tests/kanban-titulo.test.js`: new card without prefix, already right, wrong number, rename that dropped the prefix, a list move (ignored), an empty remainder.
-- **`workflows/kanban-card-movido.json`**: from the trigger, a second branch: filter (`createCard`, or `updateCard` with `old.name`) → "Numerar título" → Trello "update card" (name). The slot branch is unchanged.
+- **`workflows/kanban-card-movido.json`**: from the trigger, a second branch: "Numerar título" → filter → Trello "update card" (name). The Code node itself picks the events: every way a card arrives (`createCard`, `copyCard`, `moveCardToBoard`, `convertToCardFromCheckItem`, `emailCard`) and a rename (`updateCard` with `old.name`). The slot branch is unchanged.
 - **Agent prompt** (`.github/kanban-agente/prompt.md`) and the tester prompt from card #9: the slug leaves out the `(#N) ` prefix, so the branch stays `card/<idShort>-<slug>`.
 - **Existing cards:** renamed once, by hand through the Trello MCP, after the listener is in production (or before; the listener leaves right titles alone).
 - **Docs:** `docs/kanban.md` ("A card": the title starts with `(#N)`, set by the listener) and `novo-card` (it writes the title without the number; the listener adds it).
