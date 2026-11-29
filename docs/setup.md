@@ -200,7 +200,7 @@ The board and the agent are described in [kanban.md](kanban.md).
 
 ## Trello listener (Kanban: card movido)
 
-The production n8n listens to the board and starts the agent. The workflow is [workflows/kanban-card-movido.json](../workflows/kanban-card-movido.json), in the **Kanban** folder; its Code nodes are `workflows/code/kanban-montar.js`, `kanban-decidir.js` and `kanban-registrar.js`, tested with `node --test workflows/code/tests/`.
+The production n8n listens to the board and starts the agent. The workflow is [workflows/kanban-card-movido.json](../workflows/kanban-card-movido.json), in the **Kanban** folder; its Code nodes are `workflows/code/kanban-montar.js`, `kanban-decidir.js` and `kanban-registrar.js`, tested with `node --test workflows/code/tests/*.test.js`.
 
 1. **Credentials** in production n8n, typed by you:
    - **Trello API** (`Trello account`): the same API key and token as the Trello MCP.

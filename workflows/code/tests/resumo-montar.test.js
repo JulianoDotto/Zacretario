@@ -1,4 +1,4 @@
-// node --test workflows/code/tests/
+// node --test workflows/code/tests/*.test.js
 // "Montar resumo" of the daily summary: greeting + agenda block + TODO block.
 const test = require('node:test');
 const assert = require('node:assert/strict');

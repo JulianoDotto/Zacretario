@@ -741,14 +741,21 @@
     },
     {
       "id": "a25b3982-4a5f-4d16-83d3-48a2ae35fed1",
-      "name": "Disparar",
+      "name": "Disparar agente",
       "nodeNames": [
         "Tem disparo?",
-        "Disparar agente",
+        "Disparar agente"
+      ],
+      "description": "Chama o repository_dispatch card-em-andamento do GitHub com o id do card."
+    },
+    {
+      "id": "b7f3c1d2-5e4a-4c8b-9a61-2f0d3e8c7a15",
+      "name": "Disparar testador",
+      "nodeNames": [
         "Testar?",
         "Disparar testador"
       ],
-      "description": "Chama o repository_dispatch do GitHub: card-em-andamento (agente) ou card-para-teste (testador)."
+      "description": "Chama o repository_dispatch card-para-teste do GitHub com o id do card que entrou em Para teste."
     },
     {
       "id": "649a439a-2140-443a-adf0-1dd27670f726",

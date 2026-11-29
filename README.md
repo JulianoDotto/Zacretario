@@ -98,7 +98,7 @@ Secrets live only in `infra/.env` on the server and in n8n's encrypted credentia
 infra/               docker-compose.yml, Caddyfile, Postgres init, SQL schema
 workflows/           exported n8n workflows (JSON)
   code/              source of every Code node
-    tests/           node --test workflows/code/tests/
+    tests/           node --test workflows/code/tests/*.test.js
   fixtures/          anonymised Evolution API and Trello payloads
   prompt.md          the agent's system prompt
   prompt-extracao.md the prompt that reads images and PDFs

@@ -13,7 +13,7 @@ Transforma o design aprovado numa conversa num card do `Backlog`. Quem vai ler o
 2. **Um card é uma mudança testável.** Se o design tiver partes que dá para testar separadas, proponha um card para cada uma, em ordem, e crie um de cada vez.
 3. **Confira os nomes reais** que o guia vai citar, antes de escrevê-los:
    - workflows: o `name` e o `id` dos JSONs em `workflows/*.json` (os IDs são os mesmos na produção e no n8n-teste);
-   - Code nodes: `workflows/code/*.js`, com os testes em `workflows/code/tests/` (`node --test workflows/code/tests/`);
+   - Code nodes: `workflows/code/*.js`, com os testes em `workflows/code/tests/` (`node --test workflows/code/tests/*.test.js`);
    - prompts e ferramentas do agente: `workflows/prompt.md`, `workflows/prompt-extracao.md`, `workflows/tools.md`;
    - tabelas: `infra/sql/*.sql`.
 
