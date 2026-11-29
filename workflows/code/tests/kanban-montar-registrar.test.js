@@ -1,4 +1,4 @@
-// node --test workflows/code/tests/
+// node --test workflows/code/tests/*.test.js
 // "Montar entrada" and "Registrar" around "Decidir", with the real Trello webhook format.
 const test = require('node:test');
 const assert = require('node:assert/strict');

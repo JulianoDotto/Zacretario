@@ -1,10 +1,11 @@
-// node --test workflows/code/tests/
+// node --test workflows/code/tests/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const read = (...p) => fs.readFileSync(path.join(__dirname, '..', '..', ...p), 'utf8');
+// Git on Windows may check files out with CRLF; the code inside the JSON uses LF.
+const read = (...p) => fs.readFileSync(path.join(__dirname, '..', '..', ...p), 'utf8').replace(/\r\n/g, '\n');
 const workflow = (name) => JSON.parse(read(`${name}.json`));
 const code = (name) => read('code', name);
 const node = (wf, name) => wf.nodes.find((n) => n.name === name);

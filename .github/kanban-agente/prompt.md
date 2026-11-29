@@ -30,7 +30,7 @@ Você implementa **um card** do quadro Trello "Zacretário" neste repositório (
    - Workflows no n8n-teste pelo MCP. Editar um que já existe mantém o mesmo `id`; nunca crie uma cópia de um workflow que já existe.
    - Exporte cada workflow que você criou ou mudou para `workflows/<nome-do-arquivo>.json`, no mesmo formato dos outros JSONs da pasta, sem pinned data e sem `webhookId`.
    - Atualize a documentação que o card pedir.
-5. **Conferir.** Rode `node --test workflows/code/tests/` (tudo tem que passar). Valide cada workflow que você mexeu no n8n-teste e rode-o, quando o gatilho permitir. Marque na checklist do card **só** os critérios que você conseguiu verificar de verdade. O resto o Juliano marca no teste.
+5. **Conferir.** Rode `node --test workflows/code/tests/*.test.js` (tudo tem que passar). Valide cada workflow que você mexeu no n8n-teste e rode-o, quando o gatilho permitir. Marque na checklist do card **só** os critérios que você conseguiu verificar de verdade. O resto o Juliano marca no teste.
 6. **Commit e PR.** Mensagens de commit em inglês, no imperativo. Faça push da branch e abra o PR para a `main` (`gh pr create`), ou atualize o PR que já existe. O PR tem o título do card, o link do card, o resumo do que mudou (com o caminho da spec, se ela veio), o que você testou e como testar, **só com o que o card já diz**.
 7. **Avisar no card.** Comente o link do PR, o resumo e o roteiro de teste (um passo por critério ainda não marcado). Depois mova o card para a lista "Para teste" (o ID está no fim deste texto).
 

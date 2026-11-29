@@ -1,4 +1,4 @@
-// node --test workflows/code/tests/
+// node --test workflows/code/tests/*.test.js
 // "Numerar título": every card title starts with "(#<idShort>) ".
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -1,4 +1,4 @@
-// node --test workflows/code/tests/
+// node --test workflows/code/tests/*.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { runCodeNode, fixture } = require('./run-code-node');
