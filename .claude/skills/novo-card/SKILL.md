@@ -37,10 +37,10 @@ Mostre no chat o card inteiro, exatamente como vai para o Trello: o título, a d
 ## Criar (MCP `trello`)
 
 1. `list_boards` → o quadro `Zacretário`. `get_lists` → a lista com o nome exato `Backlog`. Procure pelo nome a cada vez, sem decorar IDs.
-2. `create_card` na `Backlog`, com `pos: "bottom"`, o título e a descrição. Sem etiquetas: `Bloqueado` e `Na fila` são do agente e da regra de fila.
+2. `create_card` na `Backlog`, com `pos: "bottom"`, o título e a descrição. Sem etiquetas: `Bloqueado`, `Na fila` e `Fator humano necessário` são dos agentes e da regra de fila.
 3. `trello_create_checklist` com o nome `Critérios de aceite`, e um `trello_create_check_item` por critério, na ordem.
 4. **Spec (se houver):** leia o arquivo e faça `trello_add_comment` com a linha `Spec: docs/superpowers/specs/<arquivo>.md`, uma linha em branco e o conteúdo do arquivo **sem mudar nada**. O limite de um comentário no Trello é 16384 caracteres: se a spec passar de 16000, pare e avise o Juliano. Depois, `trello_create_checklist` com o nome `Entrega` e o item `Spec salva em docs/superpowers/specs/<arquivo>.md`. Se o design virou vários cards, faça isso em cada um: o agente só grava o arquivo se ele ainda não estiver igual no repositório.
-5. **Confira:** com `get_card`, veja se a descrição tem as cinco seções e se a checklist tem o mesmo número de itens que os critérios. Com spec, veja também se o comentário tem o mesmo texto do arquivo e se a checklist `Entrega` existe. Se faltar algo, corrija antes de seguir.
+5. **Confira:** com `get_card`, veja se o título ganhou o `(#N) ` da escuta (pode levar alguns segundos; se não ganhar, avise o Juliano que a escuta pode estar parada, sem renomear à mão), veja se a descrição tem as cinco seções e se a checklist tem o mesmo número de itens que os critérios. Com spec, veja também se o comentário tem o mesmo texto do arquivo e se a checklist `Entrega` existe. Se faltar algo, corrija antes de seguir.
 6. Devolva o link do card (`url`). Se a spec estava numa branch commitada (passo 4 de **Antes de montar**), pergunte se pode apagar a branch.
 
 **Não mova o card.** Quem leva o card para `Em andamento` (e com isso dispara o agente) é sempre o Juliano.

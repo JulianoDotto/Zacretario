@@ -5,6 +5,7 @@ const { runCodeNode } = require('./run-code-node');
 
 const EM = 'Em andamento';
 const TESTE = 'Para teste';
+const MERGE = 'Pronto para o merge';
 
 const card = (id, list, pos, labels = []) => ({ id, list, pos, labels });
 const move = (cardId, listBefore, listAfter, id = `act-${cardId}`) => ({
@@ -20,6 +21,7 @@ const nothing = (out) => {
   assert.equal(out.dispatch, null);
   assert.equal(out.queue, null);
   assert.equal(out.unqueue, null);
+  assert.equal(out.test, null);
 };
 
 test('vaga livre', () => {
@@ -91,13 +93,16 @@ test('reprovado no teste volta de Para teste para Em andamento', () => {
   assert.equal(out.queue, null);
 });
 
-test('de Em andamento para Para teste: o card continua com a vaga', () => {
+test('de Em andamento para Para teste: o card continua com a vaga e vai para o testador', () => {
   const out = run({
     action: move('A', EM, TESTE),
     cards: [card('A', TESTE, 1), card('C', EM, 1, ['Na fila'])],
     dispatched: ['A'],
   });
-  nothing(out);
+  assert.equal(out.dispatch, null);
+  assert.equal(out.queue, null);
+  assert.equal(out.unqueue, null);
+  assert.equal(out.test, 'A');
 });
 
 test('liberou a vaga: dispara o Na fila mais alto', () => {
@@ -191,4 +196,50 @@ test('card que não está no quadro (webhook forjado) não dispara', () => {
   const out = run({ action: move('X', 'Backlog', EM), cards: [] });
   nothing(out);
   assert.equal(out.reason, 'Card fora do quadro.');
+});
+
+test('entrou em Para teste: dispara o testador', () => {
+  const out = run({ action: move('A', EM, TESTE), cards: [card('A', TESTE, 1)], dispatched: ['A'] });
+  assert.equal(out.test, 'A');
+  assert.equal(out.dispatch, null);
+  assert.equal(out.queue, null);
+  assert.equal(out.unqueue, null);
+});
+
+test('voltou de Pronto para o merge para Para teste: não dispara o testador', () => {
+  const out = run({ action: move('A', MERGE, TESTE), cards: [card('A', TESTE, 1)], dispatched: ['A'] });
+  nothing(out);
+});
+
+test('Para teste → Pronto para o merge: continua com a vaga', () => {
+  const out = run({ action: move('A', TESTE, MERGE), cards: [card('A', MERGE, 1)], dispatched: ['A'] });
+  nothing(out);
+});
+
+test('vaga ocupada por card em Pronto para o merge', () => {
+  const out = run({
+    action: move('A', 'Backlog', EM),
+    cards: [card('A', EM, 1), card('B', MERGE, 1)],
+  });
+  assert.equal(out.dispatch, null);
+  assert.equal(out.queue, 'A');
+});
+
+test('saiu de Pronto para o merge para Pronto: dispara a fila', () => {
+  const out = run({
+    action: move('A', MERGE, 'Pronto'),
+    cards: [card('A', 'Pronto', 1), card('C', EM, 1, ['Na fila'])],
+  });
+  assert.equal(out.dispatch, 'C');
+  assert.equal(out.unqueue, 'C');
+  assert.equal(out.test, null);
+});
+
+test('entrou em Para teste com a vaga de outro card: não dispara o testador', () => {
+  const out = run({
+    action: move('A', 'Backlog', TESTE),
+    cards: [card('A', TESTE, 1), card('B', EM, 1)],
+    dispatched: ['B'],
+  });
+  assert.equal(out.test, null);
 });

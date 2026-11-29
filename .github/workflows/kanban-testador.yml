@@ -1,0 +1,131 @@
+name: Kanban testador
+
+on:
+  repository_dispatch:
+    types: [card-para-teste]
+
+# Same group as the developer: one agent at a time on n8n-teste. The tester is
+# dispatched while the developer finishes, so it waits; no other dispatch can
+# be pending then, because the card in "Para teste" holds the slot.
+concurrency:
+  group: kanban-agente
+  cancel-in-progress: false
+
+# Read only: GitHub itself stops the tester from pushing or editing the PR.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Validar o card_id
+        id: validar
+        env:
+          CARD_ID: ${{ github.event.client_payload.card_id }}
+        run: |
+          if ! [[ "$CARD_ID" =~ ^[0-9a-f]{24}$ ]]; then
+            echo "card_id inválido"; exit 1
+          fi
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+
+      - name: Montar o prompt
+        id: prompt
+        env:
+          CARD_ID: ${{ github.event.client_payload.card_id }}
+          BOARD_ID: ${{ vars.TRELLO_BOARD_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo 'text<<PROMPT_EOF'
+            cat .github/kanban-testador/prompt.md
+            echo
+            echo '## Dados desta execução'
+            echo "- card_id: $CARD_ID"
+            echo "- quadro: $BOARD_ID"
+            echo "- execução: $RUN_URL"
+            echo 'PROMPT_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Testador
+        id: agente
+        uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
+        env:
+          TRELLO_API_KEY: ${{ secrets.TRELLO_API_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+          N8N_TESTE_MCP_URL: ${{ vars.N8N_TESTE_MCP_URL }}
+          N8N_TESTE_MCP_TOKEN: ${{ secrets.N8N_TESTE_MCP_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: >-
+            --mcp-config .github/kanban-agente/mcp.json
+            --max-turns 120
+            --permission-mode default
+            --allowedTools "Read,Glob,Grep,Bash(git fetch:*),Bash(git log:*),Bash(git diff:*),Bash(git show:*),Bash(git checkout:*),Bash(git ls-remote:*),Bash(gh pr view:*),Bash(gh pr list:*),Bash(gh pr diff:*),Bash(node --test:*),mcp__trello,mcp__n8n-teste__search_workflows,mcp__n8n-teste__get_workflow_details,mcp__n8n-teste__get_workflow_version,mcp__n8n-teste__get_workflow_history,mcp__n8n-teste__execute_workflow,mcp__n8n-teste__test_workflow,mcp__n8n-teste__prepare_workflow_pin_data,mcp__n8n-teste__get_workflow_execution,mcp__n8n-teste__search_workflow_executions,mcp__n8n-teste__search_data_tables,mcp__n8n-teste__get_data_table_rows,mcp__n8n-teste__get_node_types"
+            --disallowedTools "Edit,Write"
+
+      # Lists only the name and the first word of the command (or the file) of
+      # each tool the allowlist blocked: never tool results or whole commands,
+      # so the public log stays free of data.
+      - name: Ferramentas negadas
+        if: always()
+        env:
+          EXEC_FILE: ${{ steps.agente.outputs.execution_file }}
+        run: |
+          if [ -f "$EXEC_FILE" ]; then
+            jq -r '.[] | select(.type == "result") | .permission_denials[]?
+              | "\(.tool_name): \((.tool_input.command // .tool_input.file_path // "") | tostring | split(" ")[0])"' "$EXEC_FILE" \
+              || echo "Não consegui ler $EXEC_FILE"
+          fi
+
+      # If the run fails or is cancelled before the tester could report, the card
+      # would sit in "Para teste" with no sign of trouble. Mark it. A card the
+      # tester already moved, or already labelled with its result ("Bloqueado" or
+      # "Fator humano necessário"), was reported: it only gets a warning.
+      - name: Marcar o card como Bloqueado
+        if: (failure() || cancelled()) && steps.validar.outcome == 'success'
+        env:
+          CARD_ID: ${{ github.event.client_payload.card_id }}
+          BOARD_ID: ${{ vars.TRELLO_BOARD_ID }}
+          TRELLO_API_KEY: ${{ secrets.TRELLO_API_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          auth=(--data-urlencode "key=$TRELLO_API_KEY" --data-urlencode "token=$TRELLO_TOKEN")
+          comment() {
+            curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/actions/comments" \
+              "${auth[@]}" --data-urlencode "text=$1" || true
+          }
+          list=$(curl -sfG "https://api.trello.com/1/cards/$CARD_ID/list" "${auth[@]}" \
+            --data-urlencode "fields=name" | jq -r '.name // empty' || true)
+          labels=$(curl -sfG "https://api.trello.com/1/cards/$CARD_ID" "${auth[@]}" \
+            --data-urlencode "fields=labels" | jq -r '.labels[]?.name' || true)
+          # An empty list means Trello did not answer: go on and block, so the
+          # card never waits in silence.
+          if [ -n "$list" ] && [ "$list" != "Para teste" ]; then
+            comment "Aviso: a execução do testador terminou com erro depois de o card sair de Para teste. O resultado comentado acima vale — $RUN_URL"
+            exit 0
+          fi
+          if grep -qxE 'Bloqueado|Fator humano necessário' <<< "$labels"; then
+            comment "Aviso: a execução do testador terminou com erro depois de comentar o resultado. O resultado comentado acima vale — $RUN_URL"
+            exit 0
+          fi
+          label=$(curl -sfG "https://api.trello.com/1/boards/$BOARD_ID/labels" "${auth[@]}" \
+            | jq -r '.[] | select(.name == "Bloqueado") | .id' || true)
+          curl -sf -o /dev/null -X POST "https://api.trello.com/1/cards/$CARD_ID/idLabels" \
+            "${auth[@]}" --data-urlencode "value=$label" || true
+          comment "Bloqueado: a execução do testador falhou ou foi cancelada antes de terminar — $RUN_URL"
