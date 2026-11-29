@@ -69,10 +69,10 @@ Descrição: `Altera a janela de horário, os dias bloqueados e/ou o horário do
 
 ```sql
 UPDATE preferences SET
-  day_start          = COALESCE(NULLIF($2, '')::time,  day_start),
-  day_end            = COALESCE(NULLIF($3, '')::time,  day_end),
-  blocked_weekdays   = COALESCE(NULLIF($4, '')::int[], blocked_weekdays),
-  daily_summary_time = COALESCE(NULLIF($5, '')::time,  daily_summary_time)
+  day_start          = COALESCE(NULLIF(btrim($2, '" '), '')::time,  day_start),
+  day_end            = COALESCE(NULLIF(btrim($3, '" '), '')::time,  day_end),
+  blocked_weekdays   = COALESCE(NULLIF(btrim($4, '" '), '')::int[], blocked_weekdays),
+  daily_summary_time = COALESCE(NULLIF(btrim($5, '" '), '')::time,  daily_summary_time)
 WHERE user_key = $1
 RETURNING to_char(day_start, 'HH24:MI') AS day_start, to_char(day_end, 'HH24:MI') AS day_end, blocked_weekdays,
   to_char(daily_summary_time, 'HH24:MI') AS daily_summary_time
