@@ -92,6 +92,20 @@ jobs:
               || echo "Não consegui ler $EXEC_FILE"
           fi
 
+      # When Claude Code fails before any model call (no model usage), the
+      # result text is an error from the API or the login (usage limit, expired
+      # token), never card data: print it, so the cause shows in the log.
+      - name: Erro antes do modelo
+        if: failure()
+        env:
+          EXEC_FILE: ${{ steps.agente.outputs.execution_file }}
+        run: |
+          if [ -f "$EXEC_FILE" ]; then
+            jq -r '.[] | select(.type == "result" and .is_error == true and ((.modelUsage // {}) | length) == 0)
+              | (.result // "(sem mensagem)") | tostring | .[0:500]' "$EXEC_FILE" \
+              || echo "Não consegui ler $EXEC_FILE"
+          fi
+
       # If the run fails or is cancelled before the tester could report, the card
       # would sit in "Para teste" with no sign of trouble. Mark it. A card the
       # tester already moved, or already labelled with its result ("Bloqueado" or
