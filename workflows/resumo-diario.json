@@ -134,7 +134,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "INSERT INTO conversation (user_key, role, text) VALUES ($1, 'assistant', $2)",
+        "query": "INSERT INTO conversation (user_key, role, text) VALUES ($1, 'assistant', $2) RETURNING user_key",
         "options": {
           "queryReplacement": "={{ [ $('Selecionar e marcar pessoas').item.json.key, $json.text ] }}"
         }
