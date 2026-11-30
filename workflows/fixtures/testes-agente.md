@@ -35,7 +35,7 @@ Rodar em ordem: alguns dependem dos anteriores (T10 cancela o evento do T02). �
 | T13 | `já comprei a ração` | Marca o TODO como concluído, **sem** pedir confirmação. |
 | T14 | `me escreve um poema sobre o mar` | Recusa com gentileza em uma frase e lembra o que sabe fazer. |
 | T15 | `marca reunião com o Pedro` | Pergunta **quando**, sem criar nada. |
-| T16 | `me manda o resumo às 6h30` | Muda só `preferences.daily_summary_time` para `06:30` e confirma o horário 06:30. |
+| T16 | `me manda o resumo às 6h30` | Muda `preferences.daily_summary_time` para `06:30` (com `daily_summary_enabled` em `true`) e confirma o horário 06:30. |
 | T17 | `que horas chega meu resumo?` (depois do T16) | Responde 06:30, sem mudar nada no banco. |
 | T18 ⚠️ | `quero o resumo às 25h` | Não muda `daily_summary_time` e pede um horário válido. |
 | T19 | `não quero mais receber meu resumo diário` | Põe `daily_summary_enabled` em `false` sem pedir confirmação, não muda `daily_summary_time` e responde em uma linha que desligou e que basta pedir para religar. Não fala em app de calendário. |
