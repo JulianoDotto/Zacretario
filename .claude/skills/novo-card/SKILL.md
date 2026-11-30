@@ -29,6 +29,7 @@ No guia, use as armadilhas que já aconteceram neste projeto quando valerem para
 - endereço fixo num nó amarra o workflow a uma instância: a URL fica na credencial (Base URL), nunca no nó;
 - o mesmo `id` de workflow nos dois n8n é o que deixa a promoção ser um import por cima: não recrie um workflow que já existe, edite;
 - o webhook do WhatsApp fica fechado no n8n-teste: teste pelo `Testes do agente` com a pessoa `teste`, e na agenda de teste.
+- o `Testes do agente` chama a cópia `Agente Zacretário (teste)` (`DzbEHTWa8Hcez5V6`), e não o `Agente Zacretário`: quando o card muda o prompt ou as ferramentas do agente, o guia manda aplicar a mesma mudança na cópia e publicá-la no n8n-teste, senão os testes rodam contra o agente antigo.
 
 ## Mostrar e pedir o "sim"
 
