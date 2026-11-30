@@ -36,7 +36,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "UPDATE preferences p SET daily_summary_sent_on = (now() AT TIME ZONE u.timezone)::date FROM users u WHERE u.key = p.user_key AND u.active AND p.daily_summary_time IS NOT NULL AND (now() AT TIME ZONE u.timezone)::time >= p.daily_summary_time AND p.daily_summary_sent_on IS DISTINCT FROM (now() AT TIME ZONE u.timezone)::date RETURNING u.key, u.whatsapp_id",
+        "query": "UPDATE preferences p SET daily_summary_sent_on = (now() AT TIME ZONE u.timezone)::date FROM users u WHERE u.key = p.user_key AND u.active AND p.daily_summary_enabled AND p.daily_summary_time IS NOT NULL AND (now() AT TIME ZONE u.timezone)::time >= p.daily_summary_time AND p.daily_summary_sent_on IS DISTINCT FROM (now() AT TIME ZONE u.timezone)::date RETURNING u.key, u.whatsapp_id",
         "options": {}
       },
       "credentials": {
