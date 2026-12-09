@@ -20,3 +20,9 @@ teste.{$DOMAIN} {
 
 	reverse_proxy n8n-teste:5678
 }
+
+# Prospectador (lead search app, separate repo and compose in /opt/prospectador).
+# Its container joins this network, so Caddy reaches it by name.
+prospectador.{$DOMAIN} {
+	reverse_proxy prospectador-web:3000
+}
