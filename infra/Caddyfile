@@ -8,6 +8,9 @@ www.{$DOMAIN} {
 	# so nobody can post fake messages to the bot.
 	respond /webhook/whatsapp-entrada* 404
 	respond /webhook-test/whatsapp-entrada* 404
+	# Same for the Prospectador bot entry (Evolution calls it on the internal network).
+	respond /webhook/prospectador-entrada* 404
+	respond /webhook-test/prospectador-entrada* 404
 
 	reverse_proxy n8n:5678
 }
@@ -17,6 +20,9 @@ www.{$DOMAIN} {
 teste.{$DOMAIN} {
 	respond /webhook/whatsapp-entrada* 404
 	respond /webhook-test/whatsapp-entrada* 404
+	# Same for the Prospectador bot entry (Evolution calls it on the internal network).
+	respond /webhook/prospectador-entrada* 404
+	respond /webhook-test/prospectador-entrada* 404
 
 	reverse_proxy n8n-teste:5678
 }
